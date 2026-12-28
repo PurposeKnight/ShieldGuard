@@ -9,6 +9,7 @@ from .services.apk_inspector import inspect_manifest
 from .services.nlp_detector import analyze_text
 from .services.receipt_parser import parse_receipt
 from .services.dark_pattern import scan_dom
+from .services.screenshot_analyzer import analyze_screenshot
 
 app = FastAPI(title='ShieldGuard API', version='1.0.0')
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
@@ -36,6 +37,15 @@ async def apk(file: UploadFile = File(...)):
     data = await file.read()
     if len(data) > 10_000_000: raise HTTPException(413, 'File too large')
     return save('apk', inspect_manifest(data.decode('utf-8', errors='ignore'), file.filename), file.filename)
+@app.post('/api/analyze/screenshot/{kind}')
+async def screenshot(kind: str, file: UploadFile = File(...)):
+    allowed = {'message', 'url', 'upi', 'receipt', 'dark'}
+    if kind not in allowed: raise HTTPException(400, 'Unsupported screenshot analysis type')
+    if file.content_type not in {'image/png', 'image/jpeg', 'image/webp'}: raise HTTPException(415, 'Upload a PNG, JPEG, or WebP screenshot')
+    data = await file.read()
+    if len(data) > 8_000_000: raise HTTPException(413, 'Screenshot must be smaller than 8 MB')
+    try: return analyze_screenshot(kind, data)
+    except RuntimeError as exc: raise HTTPException(503, str(exc)) from exc
 @app.post('/api/analyze/receipt')
 def receipt(req: TextRequest):
     parsed = parse_receipt(req.text)
