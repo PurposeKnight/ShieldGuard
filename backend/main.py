@@ -1,3 +1,4 @@
+import re
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -38,7 +39,9 @@ async def apk(file: UploadFile = File(...)):
 @app.post('/api/analyze/receipt')
 def receipt(req: TextRequest):
     parsed = parse_receipt(req.text)
-    with SessionLocal() as db: db.add(Subscription(merchant=parsed['merchant'], renewal_date=parsed['billing_date'], amount=parsed['renewal_amount'], source_text=req.text[:20000])); db.commit()
+    with SessionLocal() as db:
+        existing = db.query(Subscription).filter_by(merchant=parsed['merchant'], renewal_date=parsed['billing_date'], amount=parsed['renewal_amount']).first()
+        if not existing: db.add(Subscription(merchant=parsed['merchant'], renewal_date=parsed['billing_date'], amount=parsed['renewal_amount'], source_text=req.text[:20000])); db.commit()
     return parsed
 @app.post('/api/analyze/dark-patterns')
 def dark_patterns(snapshot: DomSnapshot):
@@ -56,5 +59,5 @@ def cancellation(merchant: str):
         'streambox': {'url': 'https://example.com/account/subscription', 'email': 'support@example.com'},
         'default': {'url': None, 'email': None},
     }
-    key = merchant.lower().replace(' ', '')
+    key = re.sub(r'[^a-z0-9]', '', merchant.lower())
     return directory.get(key, directory['default'])
