@@ -11,7 +11,14 @@
 		{
 			"label": "ShieldGuard FastAPI backend",
 			"type": "shell",
-			"command": "python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000",
+			"command": "python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8001",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "ShieldGuard API 8001",
+			"type": "shell",
+			"command": "python -m uvicorn backend.main:app --host 0.0.0.0 --port 8001",
 			"isBackground": true,
 			"problemMatcher": []
 		}

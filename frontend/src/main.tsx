@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { AlertTriangle, CalendarClock, CheckCircle2, FileWarning, History, Link2, MessageSquareWarning, ReceiptText, ShieldCheck, Upload } from 'lucide-react';
 import './styles.css';
 
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api';
+const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8001/api';
 type Kind = 'message' | 'url' | 'upi' | 'apk' | 'receipt';
 type Analysis = { verdict?: string; score?: number; reasons?: string[]; details?: Record<string, unknown>; merchant?: string; billing_date?: string; renewal_amount?: string | null; trial_days?: number; auto_renew?: boolean };
 type Scan = { id: number; kind: string; verdict: string; score: number; created_at: string };
