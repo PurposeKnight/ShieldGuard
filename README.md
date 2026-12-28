@@ -19,6 +19,16 @@ npm run dev
 
 The repository includes [`render.yaml`](./render.yaml) and [`backend/Dockerfile`](./backend/Dockerfile). Create a free Render Web Service from this repository using the Blueprint; the container installs Tesseract OCR and exposes the API health check at `/api/health`. Set `VITE_API_URL` in the frontend host to the deployed API URL plus `/api`.
 
+### Vercel frontend
+
+In Vercel, import this repository and set **Root Directory** to `frontend`. The included [`frontend/vercel.json`](./frontend/vercel.json) handles the Vite build. Add this environment variable in Vercel Project Settings:
+
+```text
+VITE_API_URL=https://<your-backend-host>/api
+```
+
+After deployment, set the backend's `SHIELDGUARD_FRONTEND_ORIGIN` to the exact Vercel URL so browser requests are allowed by CORS. Do not use `localhost` in the Vercel environment.
+
 Load `extension/` as an unpacked extension in Chrome. Open `mock-store/index.html` to exercise the DOM scanner.
 
 ### Screenshot OCR
