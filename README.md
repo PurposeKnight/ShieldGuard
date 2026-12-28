@@ -17,6 +17,10 @@ npm run dev
 
 Load `extension/` as an unpacked extension in Chrome. Open `mock-store/index.html` to exercise the DOM scanner.
 
+### Screenshot OCR
+
+Screenshot analysis uses Pillow + `pytesseract` and requires the Tesseract OCR executable on the machine. Install Tesseract for Windows, then restart the backend. If the OCR executable is missing, ShieldGuard returns a clear OCR-unavailable message instead of inventing a risk score.
+
 ## Tests
 
 ```powershell
