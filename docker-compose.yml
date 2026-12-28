@@ -1,0 +1,9 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8001:10000"
+    environment:
+      SHIELDGUARD_FRONTEND_ORIGIN: http://localhost:5173

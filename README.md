@@ -15,6 +15,10 @@ npm install
 npm run dev
 ```
 
+## Free backend hosting
+
+The repository includes [`render.yaml`](./render.yaml) and [`backend/Dockerfile`](./backend/Dockerfile). Create a free Render Web Service from this repository using the Blueprint; the container installs Tesseract OCR and exposes the API health check at `/api/health`. Set `VITE_API_URL` in the frontend host to the deployed API URL plus `/api`.
+
 Load `extension/` as an unpacked extension in Chrome. Open `mock-store/index.html` to exercise the DOM scanner.
 
 ### Screenshot OCR

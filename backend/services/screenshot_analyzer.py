@@ -1,4 +1,6 @@
 from io import BytesIO
+import os
+import shutil
 from .common import result
 from .nlp_detector import analyze_text
 from .url_analyzer import analyze_url
@@ -10,6 +12,12 @@ def extract_text(data: bytes) -> tuple[str, float]:
     try:
         from PIL import Image
         import pytesseract
+        executable = shutil.which('tesseract')
+        if not executable:
+            for candidate in (r'C:\Program Files\Tesseract-OCR\tesseract.exe', r'C:\Program Files (x86)\Tesseract-OCR\tesseract.exe'):
+                if os.path.exists(candidate): executable = candidate; break
+        if not executable: raise RuntimeError('Tesseract OCR executable was not found. Install Tesseract or use the hosted Docker deployment.')
+        pytesseract.pytesseract.tesseract_cmd = executable
         image = Image.open(BytesIO(data)).convert('RGB')
         ocr = pytesseract.image_to_data(image, output_type=pytesseract.Output.DICT, config='--psm 6')
         words, confidences = [], []

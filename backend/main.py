@@ -1,4 +1,5 @@
 import re
+import os
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -12,7 +13,7 @@ from .services.dark_pattern import scan_dom
 from .services.screenshot_analyzer import analyze_screenshot
 
 app = FastAPI(title='ShieldGuard API', version='1.0.0')
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
+app.add_middleware(CORSMiddleware, allow_origins=[os.getenv('SHIELDGUARD_FRONTEND_ORIGIN', '*')], allow_methods=['*'], allow_headers=['*'])
 class TextRequest(BaseModel): text: str = Field(min_length=1, max_length=10000)
 class UPIRequest(TextRequest): accompanying_text: str = Field(default='', max_length=10000)
 class DomSnapshot(BaseModel):
