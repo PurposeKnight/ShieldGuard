@@ -8,4 +8,8 @@ declare module 'lucide-react' {
   export const ReceiptText: ComponentType<IconProps>;
   export const Upload: ComponentType<IconProps>;
   export const AlertTriangle: ComponentType<IconProps>;
+  export const CalendarClock: ComponentType<IconProps>;
+  export const CheckCircle2: ComponentType<IconProps>;
+  export const FileWarning: ComponentType<IconProps>;
+  export const History: ComponentType<IconProps>;
 }
