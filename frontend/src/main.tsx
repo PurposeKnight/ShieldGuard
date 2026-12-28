@@ -5,7 +5,7 @@ import './styles.css';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api';
 type Kind = 'message' | 'url' | 'upi' | 'apk' | 'receipt';
-type Analysis = { verdict?: string; score?: number; reasons?: string[]; details?: Record<string, unknown>; merchant?: string; billing_date?: string; renewal_amount?: string | null };
+type Analysis = { verdict?: string; score?: number; reasons?: string[]; details?: Record<string, unknown>; merchant?: string; billing_date?: string; renewal_amount?: string | null; trial_days?: number; auto_renew?: boolean };
 type Scan = { id: number; kind: string; verdict: string; score: number; created_at: string };
 type Subscription = { id: number; merchant: string; renewal_date: string; amount: string | null };
 const demos: {label: string; kind: Kind; value: string}[] = [
@@ -15,6 +15,16 @@ const demos: {label: string; kind: Kind; value: string}[] = [
   { label: 'Auto-renewing trial receipt', kind: 'receipt', value: 'Thanks to StreamBox. 7 day trial. Auto-renews at INR 499.' },
 ];
 const fallbackScans: Scan[] = [{id: 1, kind: 'message', verdict: 'High Risk', score: 84, created_at: new Date().toISOString()}, {id: 2, kind: 'url', verdict: 'Caution', score: 52, created_at: new Date(Date.now() - 86400000).toISOString()}];
+function offlineAnalyze(kind: Kind, text: string): Analysis {
+  const reasons: string[] = []; const value = text.toLowerCase();
+  if (kind === 'url') { if (/bit\.ly|tinyurl|t\.co|cutt\.ly/.test(value)) reasons.push('URL shortener hides the final destination.'); if (!value.startsWith('https://')) reasons.push('The link does not use HTTPS.'); if (/kyc|refund|login|verify/.test(value)) reasons.push('The URL contains credential or refund bait keywords.'); }
+  if (kind === 'message') { if (/blocked|suspend|\d+ hours?/.test(value)) reasons.push('Artificial urgency threatens account loss on a short deadline.'); if (/trai|cbi|customs|rbi|kyc/.test(value)) reasons.push('Authority impersonation invokes a government or financial authority.'); if (/anydesk|teamviewer|remote access/.test(value)) reasons.push('Remote-access software is requested; never share control of your device.'); }
+  if (kind === 'upi') { if (!value.startsWith('upi://pay')) reasons.push('This is not a recognised UPI payment intent.'); if (/collect|refund fee|urgent/.test(value)) reasons.push('Payment note uses suspicious collect, refund-fee, or urgency phrasing.'); }
+  if (kind === 'apk') { if (/read_sms/.test(value)) reasons.push('Can read SMS messages, including OTPs.'); if (/accessibility/.test(value)) reasons.push('Accessibility access can observe and control other apps.'); if (/system_alert_window/.test(value)) reasons.push('Can draw screens over banking apps to steal input.'); if (reasons.length >= 3) reasons.unshift('This permission combination resembles banking/OTP malware behaviour.'); }
+  if (kind === 'receipt') return {merchant: /streambox/i.test(text) ? 'StreamBox' : 'Unknown merchant', trial_days: 7, auto_renew: /auto.?renew/i.test(text), renewal_amount: text.match(/(?:INR|Rs\.?|₹)\s*([\d,]+)/i)?.[1] ?? null, billing_date: 'Pending backend sync'};
+  if (!reasons.length) reasons.push('No strong static red flags were found in offline mode. Verify independently.');
+  const score = Math.min(100, reasons.length * 25 + (kind === 'apk' && reasons.length > 2 ? 20 : 0)); return {verdict: score >= 65 ? 'High Risk' : score >= 30 ? 'Caution' : 'Safe', score, reasons, details: {offline: true}};
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> { const response = await fetch(`${API}${path}`, options); if (!response.ok) throw new Error((await response.json()).detail ?? `Request failed (${response.status})`); return response.json(); }
 function formatDate(value: string) { return new Intl.DateTimeFormat('en-IN', {day: '2-digit', month: 'short'}).format(new Date(value)); }
@@ -23,7 +33,7 @@ function App() {
   const [tab, setTab] = useState<'sandbox'|'guard'>('sandbox'); const [input, setInput] = useState(demos[0].value); const [kind, setKind] = useState<Kind>('message'); const [result, setResult] = useState<Analysis | null>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [scans, setScans] = useState<Scan[]>(fallbackScans); const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const loadData = async () => { try { const [scanData, subscriptionData] = await Promise.all([request<Scan[]>('/scans'), request<Subscription[]>('/subscriptions')]); setScans(scanData); setSubscriptions(subscriptionData); } catch { /* dashboard stays useful offline with demo history */ } };
   useEffect(() => { loadData(); }, []);
-  const analyze = async () => { setBusy(true); setError(''); try { const data = await request<Analysis>(`/analyze/${kind}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: input})}); setResult(data); await loadData(); } catch (e) { setError(e instanceof Error ? e.message : 'Could not reach the local ShieldGuard API.'); } finally { setBusy(false); } };
+  const analyze = async () => { setBusy(true); setError(''); try { const data = await request<Analysis>(`/analyze/${kind}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: input})}); setResult(data); await loadData(); } catch { setResult(offlineAnalyze(kind, input)); setError('Backend unavailable - showing the local offline heuristic result.'); } finally { setBusy(false); } };
   const upload = async (file: File) => { setBusy(true); setError(''); try { const data = new FormData(); data.append('file', file); setResult(await request<Analysis>('/analyze/apk', {method: 'POST', body: data})); await loadData(); } catch (e) { setError(e instanceof Error ? e.message : 'Upload failed.'); } finally { setBusy(false); } };
   const selectDemo = (demo: typeof demos[number]) => { setInput(demo.value); setKind(demo.kind); setResult(null); setError(''); };
   return <main><header><div className="brand"><ShieldCheck size={30}/><div><b>ShieldGuard</b><small>Consumer protection suite</small></div></div><span className="status"><span className="status-dot"/> Local analysis ready</span></header>
