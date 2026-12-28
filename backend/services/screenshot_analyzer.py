@@ -10,7 +10,7 @@ from .dark_pattern import scan_dom
 
 def extract_text(data: bytes) -> tuple[str, float]:
     try:
-        from PIL import Image
+        from PIL import Image, ImageOps
         import pytesseract
         executable = shutil.which('tesseract')
         if not executable:
@@ -19,16 +19,21 @@ def extract_text(data: bytes) -> tuple[str, float]:
         if not executable: raise RuntimeError('Tesseract OCR executable was not found. Install Tesseract or use the hosted Docker deployment.')
         pytesseract.pytesseract.tesseract_cmd = executable
         image = Image.open(BytesIO(data)).convert('RGB')
-        ocr = pytesseract.image_to_data(image, output_type=pytesseract.Output.DICT, config='--psm 6')
-        words, confidences = [], []
-        for word, confidence in zip(ocr['text'], ocr['conf']):
-            if word.strip():
-                words.append(word)
-                try:
-                    if float(confidence) >= 0: confidences.append(float(confidence))
-                except (TypeError, ValueError): pass
-        if not words: return '', 0.0
-        return ' '.join(words), round(sum(confidences) / max(len(confidences), 1) / 100, 2)
+        image = ImageOps.autocontrast(ImageOps.grayscale(image.resize((image.width * 2, image.height * 2))))
+        candidates = []
+        for mode in ('--psm 6', '--psm 11'):
+            ocr = pytesseract.image_to_data(image, output_type=pytesseract.Output.DICT, config=mode)
+            words, confidences = [], []
+            for word, confidence in zip(ocr['text'], ocr['conf']):
+                if word.strip():
+                    words.append(word)
+                    try:
+                        if float(confidence) >= 0: confidences.append(float(confidence))
+                    except (TypeError, ValueError): pass
+            if words: candidates.append((' '.join(words), sum(confidences) / max(len(confidences), 1), len(words)))
+        if not candidates: return '', 0.0
+        text, confidence, _ = max(candidates, key=lambda candidate: candidate[1] * candidate[2])
+        return text, round(confidence / 100, 2)
     except ImportError as exc:
         raise RuntimeError('OCR dependencies are not installed. Install Pillow, pytesseract, and the Tesseract binary.') from exc
     except Exception as exc:
