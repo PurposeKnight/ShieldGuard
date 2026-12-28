@@ -12,4 +12,13 @@ declare module 'lucide-react' {
   export const CheckCircle2: ComponentType<IconProps>;
   export const FileWarning: ComponentType<IconProps>;
   export const History: ComponentType<IconProps>;
+  export const ArrowLeft: ComponentType<IconProps>;
+  export const ArrowRight: ComponentType<IconProps>;
+  export const Home: ComponentType<IconProps>;
+  export const MailWarning: ComponentType<IconProps>;
+  export const Search: ComponentType<IconProps>;
+  export const Settings2: ComponentType<IconProps>;
+  export const Smartphone: ComponentType<IconProps>;
+  export const Sparkles: ComponentType<IconProps>;
+  export const WalletCards: ComponentType<IconProps>;
 }
