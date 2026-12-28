@@ -7,11 +7,17 @@ from .services.upi_parser import analyze_upi
 from .services.apk_inspector import inspect_manifest
 from .services.nlp_detector import analyze_text
 from .services.receipt_parser import parse_receipt
+from .services.dark_pattern import scan_dom
 
 app = FastAPI(title='ShieldGuard API', version='1.0.0')
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
 class TextRequest(BaseModel): text: str = Field(min_length=1, max_length=10000)
 class UPIRequest(TextRequest): accompanying_text: str = Field(default='', max_length=10000)
+class DomSnapshot(BaseModel):
+    url: str = Field(default='', max_length=2048)
+    title: str = Field(default='', max_length=500)
+    text: str = Field(default='', max_length=30000)
+    controls: list[str] = Field(default_factory=list, max_length=500)
 def save(kind, data, preview):
     with SessionLocal() as db: db.add(Scan(kind=kind, verdict=data['verdict'], score=data['score'], input_preview=preview[:300])); db.commit()
     return data
@@ -34,9 +40,21 @@ def receipt(req: TextRequest):
     parsed = parse_receipt(req.text)
     with SessionLocal() as db: db.add(Subscription(merchant=parsed['merchant'], renewal_date=parsed['billing_date'], amount=parsed['renewal_amount'], source_text=req.text[:20000])); db.commit()
     return parsed
+@app.post('/api/analyze/dark-patterns')
+def dark_patterns(snapshot: DomSnapshot):
+    return scan_dom(snapshot.model_dump())
 @app.get('/api/scans')
 def scans():
     with SessionLocal() as db: return [{'id': s.id, 'kind': s.kind, 'verdict': s.verdict, 'score': s.score, 'created_at': s.created_at.isoformat()} for s in db.query(Scan).order_by(Scan.id.desc()).limit(20)]
 @app.get('/api/subscriptions')
 def subscriptions():
     with SessionLocal() as db: return [{'id': s.id, 'merchant': s.merchant, 'renewal_date': s.renewal_date, 'amount': s.amount} for s in db.query(Subscription).order_by(Subscription.renewal_date)]
+
+@app.get('/api/cancellation/{merchant}')
+def cancellation(merchant: str):
+    directory = {
+        'streambox': {'url': 'https://example.com/account/subscription', 'email': 'support@example.com'},
+        'default': {'url': None, 'email': None},
+    }
+    key = merchant.lower().replace(' ', '')
+    return directory.get(key, directory['default'])
