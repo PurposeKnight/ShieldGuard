@@ -1,0 +1,6 @@
+{
+  "name": "shieldguard",
+  "private": true,
+  "workspaces": ["frontend"],
+  "scripts": {"test:backend": "pytest", "dev:frontend": "npm --workspace frontend run dev"}
+}
